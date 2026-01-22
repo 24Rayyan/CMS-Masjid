@@ -17,6 +17,7 @@ return new class extends Migration
         $table->integer('jumlah');
         $table->string('kondisi'); // Contoh: Baik, Rusak Ringan, Perlu Diganti
         $table->string('lokasi'); // Contoh: Ruang Utama, Gudang
+        $table->decimal('harga_perolehan', 15, 2)->nullable(); // Untuk hitung total nilai aset
         $table->timestamps();
     });
 }

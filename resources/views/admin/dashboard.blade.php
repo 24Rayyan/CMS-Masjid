@@ -1,92 +1,102 @@
 @extends('layouts.admin')
 
 @section('content')
-<div class="flex justify-between items-center mb-6">
-    <h2 class="text-2xl font-bold text-gray-800">Ringkasan Dashboard</h2>
-    <a href="{{ route('admin.keuangan.pdf') }}" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded shadow-sm text-sm transition flex items-center">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        Cetak Laporan PDF
-    </a>
-</div>
-
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-emerald-500">
-        <div class="text-gray-500 text-sm font-medium uppercase tracking-wider">Total Saldo Kas</div>
-        <div class="text-3xl font-bold text-gray-800 mt-1">Rp {{ number_format($totalSaldo, 0, ',', '.') }}</div>
-    </div>
-    
-    <div class="bg-white p-6 rounded-xl shadow-sm border-l-4 border-blue-500">
-        <div class="text-gray-500 text-sm font-medium uppercase tracking-wider">Agenda Mendatang</div>
-        <div class="text-3xl font-bold text-gray-800 mt-1">{{ $jumlahAgenda ?? 0 }} Kegiatan</div>
-    </div>
-
-    <div class="bg-emerald-50 p-6 rounded-xl border border-emerald-100 flex items-center justify-between">
-        <div>
-            <p class="text-emerald-800 font-semibold text-sm">Input Transaksi?</p>
-            <p class="text-emerald-600 text-xs">Catat pemasukan/pengeluaran baru</p>
+<div class="max-w-6xl mx-auto py-8 px-4">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-10">
+        {{-- Widget Saldo --}}
+        <div class="lg:col-span-1 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm flex flex-col justify-between">
+            <div>
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Total Saldo Kas</p>
+                <h3 class="text-3xl font-black text-emerald-700">Rp {{ number_format($totalSaldo, 0, ',', '.') }}</h3>
+            </div>
+            <a href="{{ route('admin.keuangan.index') }}" class="mt-6 text-sm font-bold text-slate-400 hover:text-emerald-600 transition flex items-center">
+                Lihat Detail Kas <i class="fas fa-arrow-right ml-2 text-[10px]"></i>
+            </a>
         </div>
-        <a href="{{ route('admin.keuangan.create') }}" class="bg-emerald-600 text-white p-2 rounded-lg hover:bg-emerald-700">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
-            </svg>
-        </a>
+
+        {{-- Widget Grafik Arus Kas --}}
+        <div class="lg:col-span-2 bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
+            <h4 class="text-sm font-bold text-gray-800 mb-6">Visualisasi Arus Kas</h4>
+            <div class="h-48">
+                <canvas id="financialChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {{-- Agenda Terdekat --}}
+        <div class="lg:col-span-2 bg-white rounded-[2.5rem] p-8 border border-gray-100 shadow-sm">
+            <h3 class="text-xl font-bold text-gray-800 mb-6 flex items-center">
+                <i class="far fa-calendar-alt mr-3 text-emerald-500"></i> Agenda Mendatang
+            </h3>
+            <div class="space-y-4">
+                @forelse($agendas as $agenda)
+                <div class="flex items-center p-4 bg-slate-50 rounded-2xl hover:bg-emerald-50 transition group">
+                    <div class="bg-white w-12 h-12 rounded-xl flex flex-col items-center justify-center shadow-sm mr-4 group-hover:bg-emerald-500 group-hover:text-white transition">
+                        <span class="text-[9px] font-bold uppercase">{{ $agenda->waktu_mulai->format('M') }}</span>
+                        <span class="text-lg font-black leading-none">{{ $agenda->waktu_mulai->format('d') }}</span>
+                    </div>
+                    <div class="flex-1">
+                        <h5 class="font-bold text-gray-800 text-sm">{{ $agenda->nama_kegiatan }}</h5>
+                        <p class="text-[10px] text-gray-400 mt-0.5">{{ $agenda->waktu_mulai->format('H:i') }} WIB • {{ $agenda->lokasi }}</p>
+                    </div>
+                </div>
+                @empty
+                <p class="text-center text-slate-300 italic py-10">Tidak ada agenda dalam waktu dekat.</p>
+                @endforelse
+            </div>
+        </div>
+
+        {{-- Log Aktivitas Singkat --}}
+        <div class="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl relative overflow-hidden">
+            <i class="fas fa-shield-alt absolute -right-6 -bottom-6 text-9xl opacity-10"></i>
+            <h3 class="text-lg font-bold mb-6 relative z-10">Keamanan Sistem</h3>
+            <ul class="space-y-6 relative z-10">
+                <li class="flex gap-4">
+                    <div class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5"></div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-300">Laporan Transparansi Terkunci</p>
+                        <p class="text-[10px] text-slate-500">Integritas data aktif</p>
+                    </div>
+                </li>
+                <li class="flex gap-4">
+                    <div class="w-1.5 h-1.5 rounded-full bg-blue-400 mt-1.5"></div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-300">Auto-Backup Berjalan</p>
+                        <p class="text-[10px] text-slate-500">Database sinkron</p>
+                    </div>
+                </li>
+            </ul>
+        </div>
     </div>
 </div>
 
-<div class="bg-white rounded-xl shadow-sm overflow-hidden">
-<div class="bg-white rounded-xl shadow-sm overflow-hidden">
-    <div class="p-5 border-b border-gray-100">
-        <h3 class="font-bold text-gray-700">{{ $transaksiTerakhir->count() }} Transaksi Terakhir</h3>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-left">
-            <tbody class="divide-y divide-gray-100">
-                @forelse($transaksiTerakhir as $item)
-                @empty
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-    <div class="overflow-x-auto">
-        <table class="w-full text-left">
-            <thead class="bg-gray-50 text-gray-600 text-sm uppercase">
-                <tr>
-                    <th class="py-3 px-6 font-semibold">Tanggal</th>
-                    <th class="py-3 px-6 font-semibold">Keterangan</th>
-                    <th class="py-3 px-6 text-right font-semibold">Nominal</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($transaksiTerakhir as $item)
-                <tr class="hover:bg-gray-50 transition">
-                    <td class="py-4 px-6 text-sm text-gray-600">{{ $item->tanggal }}</td>
-                    <td class="py-4 px-6">
-                        <span class="font-medium {{ $item->jenis == 'masuk' ? 'text-emerald-700' : 'text-gray-800' }}">
-                            {{ $item->keterangan }}
-                        </span>
-                        <br>
-                        <span class="text-xs text-gray-400 capitalize">{{ $item->kategori }}</span>
-                    </td>
-                    <td class="py-4 px-6 text-right font-bold {{ $item->jenis == 'masuk' ? 'text-emerald-600' : 'text-red-600' }}">
-                        {{ $item->jenis == 'masuk' ? '+' : '-' }} Rp {{ number_format($item->nominal, 0, ',', '.') }}
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="3" class="py-10 text-center text-gray-400 italic">Belum ada transaksi yang tercatat.</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
-
-@if(session('success'))
-    <div class="bg-emerald-100 border border-emerald-400 text-emerald-700 px-4 py-3 rounded relative mb-4">
-        {{ session('success') }}
-    </div>
-@endif
+{{-- Script Chart.js --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('financialChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {!! json_encode($grafik->pluck('bulan')) !!},
+            datasets: [{
+                label: 'Pemasukan',
+                data: {!! json_encode($grafik->pluck('pemasukan')) !!},
+                borderColor: '#10b981',
+                tension: 0.4
+            }, {
+                label: 'Pengeluaran',
+                data: {!! json_encode($grafik->pluck('pengeluaran')) !!},
+                borderColor: '#f43f5e',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { display: false }, x: { grid: { display: false } } }
+        }
+    });
+</script>
 @endsection

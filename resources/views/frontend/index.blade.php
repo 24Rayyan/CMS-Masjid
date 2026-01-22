@@ -78,20 +78,43 @@
     
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
         @forelse($articles as $article)
-        <div class="bg-white rounded-[2.5rem] overflow-hidden shadow-sm border border-gray-100 group hover:shadow-xl transition-all duration-500">
-            <div class="h-56 bg-gray-200 overflow-hidden relative">
+        <div class="bg-white rounded-[2.5rem] overflow-hidden shadow-sm border border-gray-100 group hover:shadow-xl transition-all duration-500 flex flex-col h-full">
+            {{-- PERBAIKAN: Kontainer Gambar/Placeholder dengan Tinggi Tetap 56 --}}
+            <div class="h-56 overflow-hidden relative">
                 @if($article->image)
+                    {{-- Tampilan Jika Ada Gambar --}}
                     <img src="{{ asset('storage/' . $article->image) }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                @else
+                    {{-- PLACEHOLDER ESTETIK: Menghilangkan kesan kosong seperti di image_8e732a.png --}}
+                    @php
+                        // Deteksi otomatis tipe artikel berdasarkan judul atau kategori
+                        $isLaporan = Str::contains(strtolower($article->title), ['laporan', 'transparansi', 'zakat']);
+                        $gradient = $isLaporan ? 'from-emerald-500 to-teal-700' : 'from-blue-500 to-indigo-700';
+                        $icon = $isLaporan ? 'fas fa-chart-bar' : 'fas fa-newspaper';
+                    @endphp
+                    <div class="w-full h-full bg-gradient-to-br {{ $gradient }} flex flex-col items-center justify-center text-white p-6 relative overflow-hidden">
+                        {{-- Ornamen Masjid Transparan di Latar Belakang --}}
+                        <i class="fas fa-mosque absolute -right-6 -bottom-6 text-9xl opacity-10 group-hover:scale-125 transition-transform duration-700"></i>
+                        
+                        {{-- Icon Pusat & Label --}}
+                        <div class="relative z-10 flex flex-col items-center">
+                            <i class="{{ $icon }} text-5xl mb-3 opacity-80 group-hover:rotate-12 transition-transform"></i>
+                            <span class="text-[10px] font-black uppercase tracking-[0.3em] opacity-60">Official Report</span>
+                        </div>
+                    </div>
                 @endif
+
+                {{-- Badge Tanggal Tetap Mengambang di Atas Gambar/Placeholder --}}
                 <div class="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-gray-600 uppercase shadow-sm">
                     {{ $article->created_at->translatedFormat('d M Y') }}
                 </div>
             </div>
-            <div class="p-8">
-                <h3 class="text-xl font-bold text-gray-800 mb-3 line-clamp-2 h-14 group-hover:text-emerald-700 transition">
+
+            <div class="p-8 flex-1 flex flex-col">
+                <h3 class="text-xl font-bold text-gray-800 mb-3 line-clamp-2 h-14 group-hover:text-emerald-700 transition leading-snug">
                     {{ $article->title }}
                 </h3>
-                <p class="text-gray-500 text-sm line-clamp-3 mb-6 leading-relaxed">
+                <p class="text-gray-500 text-sm line-clamp-3 mb-6 leading-relaxed flex-1">
                     {{ Str::limit(strip_tags($article->content), 100) }}
                 </p>
                 <a href="{{ route('frontend.articles.show', $article->id) }}" class="inline-flex items-center text-emerald-700 font-bold text-sm hover:translate-x-1 transition-transform">

@@ -166,5 +166,59 @@ public function publishKeuangan()
 
     return back()->with('success', 'Laporan Kas Umum baru berhasil diterbitkan!');
 }
+
+public function edit($id)
+{
+    $article = Article::findOrFail($id);
+
+    // Cek apakah artikel adalah laporan otomatis (Zakat/Keuangan)
+    $isLocked = Str::contains(strtolower($article->category), 'laporan') || 
+                Str::contains(strtolower($article->title), ['transparansi', 'zakat', 'kas']);
+
+    if ($isLocked) {
+        return redirect()->route('admin.articles.index')
+            ->with('error', 'Laporan transparansi tidak dapat diedit untuk menjaga integritas data.');
+    }
+
+    return view('admin.articles.edit', compact('article'));
+}
+
+public function update(Request $request, $id)
+{
+    $article = Article::findOrFail($id);
+    
+    // Proteksi tambahan di level server saat proses simpan
+    $isLocked = Str::contains(strtolower($article->category), 'laporan') || 
+                Str::contains(strtolower($article->title), ['transparansi', 'zakat', 'kas']);
+
+    if ($isLocked) {
+        return redirect()->route('admin.articles.index')
+            ->with('error', 'Perubahan ditolak. Laporan transparansi bersifat permanen.');
+    }
+
+    $request->validate([
+        'title' => 'required',
+        'content' => 'required',
+        'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048'
+    ]);
+
+    $data = $request->only(['title', 'content', 'category']);
+    
+    // Update slug jika judul berubah dengan timestamp unik
+    if ($article->title !== $request->title) {
+        $data['slug'] = Str::slug($request->title) . '-' . now()->format('His');
+    }
+
+    if ($request->hasFile('image')) {
+        if ($article->image) {
+            Storage::disk('public')->delete($article->image);
+        }
+        $data['image'] = $request->file('image')->store('articles', 'public');
+    }
+
+    $article->update($data);
+
+    return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil diperbarui!');
+}
     
 }

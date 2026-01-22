@@ -10,29 +10,34 @@ use App\Models\Zakat;
 
 class DashboardController extends Controller
 {
-   public function index()
+public function index()
 {
-    // 1. Logika menghitung saldo Kas Masjid Umum
-    $pemasukan = Keuangan::where('jenis', 'masuk')->sum('nominal');
-    $pengeluaran = Keuangan::where('jenis', 'keluar')->sum('nominal');
-    $totalSaldo = $pemasukan - $pengeluaran;
+    // Mengambil data saldo terakhir
+    $totalSaldo = \App\Models\Keuangan::sum('nominal') ?? 0;
+    
+    // Mengambil 5 agenda terdekat
+    $agendas = \App\Models\Agenda::where('waktu_mulai', '>=', now())
+                ->orderBy('waktu_mulai', 'asc')
+                ->take(5)
+                ->get();
 
-    // 2. Logika menghitung saldo Kas Zakat (Pemisahan Entitas)
-    // Karena zakat adalah dana titipan, kita hitung total akumulasinya secara terpisah
-    $totalZakat = Zakat::sum('nominal');
+    // PERBAIKAN UNTUK SQLITE: Menggunakan strftime untuk mengambil nama bulan
+    $grafik = \App\Models\Keuangan::select(
+        \Illuminate\Support\Facades\DB::raw("strftime('%m', tanggal) as bulan_num"),
+        \Illuminate\Support\Facades\DB::raw("SUM(CASE WHEN nominal > 0 THEN nominal ELSE 0 END) as pemasukan"),
+        \Illuminate\Support\Facades\DB::raw("SUM(CASE WHEN nominal < 0 THEN ABS(nominal) ELSE 0 END) as pengeluaran")
+    )
+    ->where('tanggal', '>=', now()->subMonths(6))
+    ->groupBy('bulan_num')
+    ->orderBy('bulan_num', 'asc')
+    ->get();
 
-    // 3. Ambil 5 transaksi terakhir dari Kas Umum
-    $transaksiTerakhir = Keuangan::latest()->take(5)->get();
+    // Mapping nomor bulan ke nama bulan agar tetap bagus di grafik
+    $grafik = $grafik->map(function($item) {
+        $item->bulan = date('F', mktime(0, 0, 0, $item->bulan_num, 10));
+        return $item;
+    });
 
-    // 4. Hitung jumlah agenda mendatang
-    $jumlahAgenda = Agenda::where('waktu_mulai', '>=', now())->count();
-
-    // Sertakan 'totalZakat' ke dalam compact agar bisa ditampilkan di Dashboard
-    return view('admin.dashboard', compact(
-        'totalSaldo', 
-        'totalZakat', 
-        'transaksiTerakhir', 
-        'jumlahAgenda'
-    ));
+    return view('admin.dashboard', compact('totalSaldo', 'agendas', 'grafik'));
 }
 }
