@@ -40,31 +40,35 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     // Dashboard Utama Admin
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     
-    // Fitur Artikel & Berita (CRUD Lengkap)
+    // Fitur Artikel & Berita (CRUD)
     Route::resource('articles', ArticleController::class);
     Route::post('/publish/keuangan', [ArticleController::class, 'publishKeuangan'])->name('publish.keuangan');
     Route::post('/publish/zakat', [ArticleController::class, 'publishZakat'])->name('publish.zakat');
 
-    // Fitur Inventaris (Satu Resource untuk Semua: Index, Create, Edit, Store, Update, Destroy)
+    // Fitur Inventaris
     Route::resource('inventaris', InventarisController::class);
     
-    // Fitur Keuangan & Zakat
+    // Fitur Agenda (Gunakan resource untuk CRUD standar + Route Manual untuk Undangan)
+    // Pastikan route kustom diletakkan SEBELUM atau SESUDAH resource agar tidak conflict
+    Route::get('/agenda/{id}/undangan', [AgendaController::class, 'cetakUndangan'])->name('agenda.undangan');
+    Route::resource('agenda', AgendaController::class);
+    
+    // Fitur Keuangan
     Route::get('/keuangan', [KeuanganController::class, 'index'])->name('keuangan.index');
     Route::get('/keuangan/create', [KeuanganController::class, 'create'])->name('keuangan.create');
     Route::post('/keuangan/store', [KeuanganController::class, 'store'])->name('keuangan.store');
     Route::get('/keuangan/export-pdf', [KeuanganController::class, 'exportPdf'])->name('keuangan.pdf');
     
+    // Fitur Zakat
     Route::get('/zakat', [ZakatController::class, 'index'])->name('zakat.index');
     Route::post('/zakat', [ZakatController::class, 'store'])->name('zakat.store');
 
-    // Fitur Agenda Masjid
-    Route::get('/agenda', [AgendaController::class, 'index'])->name('agenda.index');
-    Route::get('/agenda/create', [AgendaController::class, 'create'])->name('agenda.create');
-    Route::post('/agenda/store', [AgendaController::class, 'store'])->name('agenda.store');
-
     // Route Pengaturan & Jadwal Shalat
-    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
-    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
-    Route::get('/settings/jadwal-shalat', [SettingController::class, 'editJadwal'])->name('settings.jadwal');
-    Route::post('/settings/jadwal-shalat', [SettingController::class, 'updateJadwal'])->name('settings.jadwal.update');
+    Route::controller(SettingController::class)->prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'update')->name('update');
+        Route::get('/jadwal-shalat', 'editJadwal')->name('jadwal');
+        Route::post('/jadwal-shalat', 'updateJadwal')->name('jadwal.update');
+    });
+
 });

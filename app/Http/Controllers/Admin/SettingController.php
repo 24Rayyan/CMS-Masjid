@@ -57,5 +57,35 @@ public function editJadwal()
     
     return view('admin.settings.jadwal', compact('siteSettings'));
 }
+
+// Ganti nama method 'update' menjadi 'updateJadwal' di SettingController.php
+public function updateJadwal(Request $request)
+{
+    // 1. Validasi Input
+    if ($request->mode_jadwal == 'manual') {
+        $request->validate([
+            'manual_subuh'   => 'required',
+            'manual_dzuhur'  => 'required',
+            'manual_ashar'   => 'required',
+            'manual_maghrib' => 'required',
+            'manual_isya'    => 'required',
+        ]);
+    }
+
+    $data = $request->except('_token');
+
+    foreach ($data as $key => $value) {
+        \App\Models\Setting::updateOrCreate(
+            ['key' => $key], 
+            ['value' => $value ?? '']
+        );
+    }
+
+    // Bersihkan Cache
+    \Illuminate\Support\Facades\Cache::forget('jadwal_shalat_equran');
+    \Illuminate\Support\Facades\Cache::forget('jadwal_shalat_full');
+
+    return back()->with('success', 'Konfigurasi jadwal shalat berhasil diperbarui!');
+}
     
 }

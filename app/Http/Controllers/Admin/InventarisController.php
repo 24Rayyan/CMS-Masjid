@@ -41,7 +41,7 @@ class InventarisController extends Controller
 
         Inventaris::create($request->all());
 
-        return redirect()->route('admin.articles.index')->with('success', 'Barang berhasil ditambahkan!');
+        return redirect()->route('admin.inventaris.index')->with('success', 'Barang berhasil ditambahkan!');
     }
 
     // Tambahkan fitur Edit agar manajemen inventaris maksimal

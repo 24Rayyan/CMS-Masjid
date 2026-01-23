@@ -9,7 +9,7 @@ class Agenda extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['nama_kegiatan', 'waktu_mulai', 'penceramah', 'lokasi'];
+    protected $fillable = ['nama_kegiatan', 'waktu_mulai', 'penceramah', 'lokasi','keterangan'];
 
     // TAMBAHKAN INI: Memastikan waktu_mulai dianggap sebagai tanggal
     protected $casts = [
